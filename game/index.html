@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>There Is No Cat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 3l8 6h8l8-6v16q0 10-12 10T4 19z' fill='%23de7828'/%3E%3Cpath d='M9 17q3 3 5 0m4 0q3 3 5 0' stroke='%232b2438' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <section id="title" class="screen"></section>
+  <section id="map" class="screen"></section>
+  <section id="play" class="screen">
+    <div id="room"><canvas id="scene" width="1280" height="590"></canvas><div id="over"></div><div id="cur"></div></div>
+    <div id="tray"></div>
+    <div id="card"></div>
+  </section>
+  <div class="modal" id="modal"><div class="modal-card" id="modalCard"></div></div>
+  <div class="tip" id="tip"></div>
+  <div class="toasts" id="toasts"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

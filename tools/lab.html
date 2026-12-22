@@ -1,0 +1,23 @@
+<!DOCTYPE html><meta charset="utf-8"><body><script type="module">
+// The balance lab: bots play careers on the real rooms. Driven by tools/balance.mjs and tests/rooms.mjs.
+import { ROOMS, W, H } from '/game/js/roomdata.js';
+import { paintRoom } from '/game/js/rooms.js';
+import { CATS } from '/game/js/data.js';
+import { Game } from '/game/js/logic.js';
+import { playRound, shop } from '/game/js/bot.js';
+const cache = {};
+window.px = (i) => { if (cache[i]) return cache[i]; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }); paintRoom(c, ROOMS[i], i + 1); return (cache[i] = { data: c.getImageData(0, 0, W, H).data, w: W, h: H }); };
+window.SKILLS = { good: { shake: 1.4, speed: 480, tries: 5, margin: 8 }, normal: { shake: 2.2, speed: 380, tries: 3, margin: 5 }, lazy: { shake: 3.4, speed: 300, tries: 1, margin: 0 }, sloppy: { sloppy: 0.8, tries: 1 } };
+window.career = async (skill, seed, maxMin = 240) => {
+  const g = new Game(); let t = 0; let rounds = 0; let caught = 0; const log = []; const per = {}; let homes = 1; const s = window.SKILLS[skill];
+  while (t < maxMin * 60 && !g.ended) {
+    let i = g.nextRoom; if (i < 0) i = ROOMS.reduce((b, r, k) => (g.rooms[r.id]?.hid ? k : b), 0);
+    const r = g.round(i, window.px(i), seed * 1000 + rounds); const cats = g.cats.slice(-3).reverse(); const secs = playRound(r, cats, g.poses, s, seed * 977 + rounds * 13); t += secs; g.idle(secs); g.finish(r); rounds++; const id = ROOMS[i].id; (per[id] = per[id] || []).push(`${r.verdict.allSafe ? '' : '!'}${r.verdict.match}`); if (!r.verdict.allSafe) caught++;
+    const s2 = shop(g); t += s2; for (const p of ['sit', 'curl', 'stretch', 'long', 'sprawl', 'arch']) g.buyPose(p); for (const c of CATS) if (!g.cats.includes(c.id) && !c.end && g.treats > c.cost * 1.5) g.buyCat(c.id);
+    if (g.homes > homes) { homes = g.homes; log.push(`home ${homes} at ${(t / 60).toFixed(0)}m (${rounds} rounds)`); }
+    if (rounds % 8 === 0) await new Promise((f) => setTimeout(f, 0));
+  }
+  return { skill, seed, min: Math.round(t / 60), rounds, caught, done: g.roomsDone, ended: g.ended, treats: Math.round(g.treats), stars: g.stars, up: g.up, poses: g.poses.length, cats: g.cats.length, log, per, idleShare: +((g.perMinute)).toFixed(0) };
+};
+document.body.dataset.ready = 1;
+</script>
