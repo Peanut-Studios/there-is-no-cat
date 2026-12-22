@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>cover</title>
+<link rel="stylesheet" href="/game/css/style.css">
+<style>html,body{margin:0;width:630px;height:500px;overflow:hidden;background:#1f4f50}canvas{position:absolute;left:0;top:0;width:630px;height:500px}h1{position:absolute;left:0;right:0;bottom:22px;margin:0;text-align:center;font:900 96px/1 'Londrina Solid';color:#fff6df;letter-spacing:.5px;white-space:nowrap}</style>
+<canvas id="c" width="630" height="500"></canvas><h1>There Is No Cat</h1>
+<script type="module">
+// The itch.io cover: a cat on the mantelpiece, half painted into the wallpaper.
+import { ROOMS, H } from '/game/js/roomdata.js';
+import { roomPixels, Scene } from '/game/js/scene.js';
+import { catCanvas, catFace } from '/game/js/catart.js';
+import { unpackText, makeJobs } from '/game/js/share.js';
+import { TITLE_CAT } from '/game/js/titlecat.js';
+import { paintRoom } from '/game/js/rooms.js';
+await document.fonts.load("96px 'Londrina Solid'");
+const { px, cv } = roomPixels(ROOMS[1], 2); const { job } = makeJobs(unpackText(TITLE_CAT).cats, px)[0]; const c = document.getElementById('c').getContext('2d'); const k = 1.86;
+// keep the stripes on the left half only: everything right of a wavy line goes back to orange coat
+const full = job.map; const coat = job.base.map; const { w } = job.base; for (let i = 0; i < full.length; i++) { const x = i % w; const y = (i / w) | 0; const edge = w * 0.56 - (y - 200) * 0.16 + Math.sin(y / 38) * 9 + Math.sin(y / 9) * 2.5; if (x > edge) full[i] = coat[i]; }
+c.save(); c.scale(k, k); c.translate(-(job.x + job.w / 2 - 630 / k / 2) + 2, -34); paintRoom(c, ROOMS[1], 2); c.drawImage(cv, 735, 150, 56, 34, 735, 203, 56, 34); // the mug goes
+c.translate(job.x, job.y); c.imageSmoothingQuality = 'high'; c.drawImage(catCanvas(job), 0, 0, job.w, job.h); c.globalAlpha = 0.5; c.drawImage(new Scene(document.createElement('canvas')).edge(job), 0, 0, job.w, job.h); c.globalAlpha = 1; catFace(c, job, { eyes: 'open', lines: 0.7, look: [400, 40] });
+// the brush, mid stroke
+c.save(); c.translate(146, 84); c.rotate(0.62); c.lineJoin = 'round'; c.strokeStyle = '#2b2438'; c.lineWidth = 3; const shape = (f, d) => { const p = new Path2D(d); c.fillStyle = f; c.fill(p); c.stroke(p); }; shape('#d9452c', 'M-7 -52 L-5 -140 Q0 -152 5 -140 L7 -52Z'); shape('#cfd3dc', 'M-13 -28 L-11 -54 H11 L13 -28Z'); shape('#c3d9be', 'M-13 -28 H13 Q17 -8 2 6 Q-16 -6 -13 -28Z'); c.restore(); c.restore();
+const g = c.createLinearGradient(0, 372, 0, 500); g.addColorStop(0, 'rgba(31,79,80,0)'); g.addColorStop(0.16, 'rgba(31,79,80,.96)'); g.addColorStop(1, '#1f4f50'); c.fillStyle = g; c.fillRect(0, 372, 630, 128);
+document.body.dataset.ready = '1';
+</script>
