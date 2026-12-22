@@ -14,10 +14,10 @@ export const OWNERS = {
 
 export const HOMES = [
   { id: 'cottage', name: "Granny Pym's cottage", owner: 'granny', cost: 0, color: '#f0c75e', ink: true },
-  { id: 'flat', name: 'The Blooms, flat 9', owner: 'bloom', cost: 1500, color: '#d9634a' },
-  { id: 'quill', name: "Professor Quill's house", owner: 'quill', cost: 40000, color: '#3b8a84' },
-  { id: 'hotel', name: 'Hotel Miramar', owner: 'oriel', cost: 1400000, color: '#e09aa8', ink: true },
-  { id: 'museum', name: 'The City Museum', owner: 'otto', cost: 50000000, color: '#6b4a86' },
+  { id: 'flat', name: 'The Blooms, flat\u00a09', owner: 'bloom', cost: 1500, color: '#d9634a' },
+  { id: 'quill', name: "Professor Quill's house", owner: 'quill', cost: 45000, color: '#3b8a84' },
+  { id: 'hotel', name: 'Hotel Miramar', owner: 'oriel', cost: 2000000, color: '#e09aa8', ink: true },
+  { id: 'museum', name: 'The City Museum', owner: 'otto', cost: 90000000, color: '#6b4a86' },
 ];
 
 export const ROOM_BASE = 26; // treats for the first room at nerve x1, a perfect match and a loaf-sized cat
@@ -81,12 +81,14 @@ export const BREATH = { refill: 1.9, twitch: 1.9, gasp: 2.4, gaspSecs: 0.9 };
 
 export const WHY = {
   bare: ['You missed a bit.', 'That is just cat.'],
-  color: ['Wrong colour, right here.', 'That colour is not in this room.'],
+  color: ['Wrong colour, right here.', 'That colour does not belong here.'],
   light: ['Too light just here.'],
   dark: ['Too dark just here.'],
   pattern: ['The pattern does not line up.', 'Right colours, wrong places.'],
 };
 
+/** A rate a minute: small ones keep a decimal. */
+export const fmtRate = (n) => (n > 0 && n < 100 ? n.toFixed(1) : fmt(n));
 export function fmt(n) {
   n = Math.floor(n); if (n < 10000) return n.toLocaleString('en-US');
   const u = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi']; let i = 0; let v = n; while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }

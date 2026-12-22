@@ -10,8 +10,7 @@ import { makeRng } from './rng.js';
 
 const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const SETTLE = 0.45; // the eyes need this long to arrive on a cat: the cue to hold your breath
-export const LOAF_AREA = poseMap('loaf', 1).area;
-export const sizeMult = (pose) => Math.round((poseMap(pose, 1).area / LOAF_AREA) * 10) / 10;
+export const sizeMult = (pose) => POSES[pose].pay;
 
 export class Game {
   constructor(o = {}) {
@@ -143,6 +142,12 @@ export class Round {
   clear(i) {
     const a = this.cats[i].job; const A = poseMap(a.pose, 1, a.flip);
     return this.cats.every((c, k) => { if (k === i) return true; const b = c.job; const B = poseMap(b.pose, 1, b.flip); const x0 = Math.max(a.x, b.x); const x1 = Math.min(a.x + A.w, b.x + B.w); const y0 = Math.max(a.y, b.y); const y1 = Math.min(a.y + A.h, b.y + B.h); for (let y = y0; y < y1; y += 3) for (let x = x0; x < x1; x += 3) if (A.map[(y - a.y) * A.w + x - a.x] && B.map[(y - b.y) * B.w + x - b.x]) return false; return true; });
+  }
+  /** Moves the active cat to the nearest place where it touches no other cat. */
+  makeRoom() {
+    if (this.clear(this.active)) return true; const { x: x0, y: y0 } = this.cur.job; const spots = [];
+    for (let y = 10; y < H - this.cur.job.h; y += 40) for (let x = 230; x < W - this.cur.job.w; x += 40) spots.push([x, y, Math.hypot(x - x0, y - y0)]);
+    return spots.sort((a, b) => a[2] - b[2]).some(([x, y]) => this.move(x, y));
   }
   get allClear() { return this.cats.every((_, i) => this.clear(i)); }
   /** What this hiding pays if nobody is seen and every cat is matched perfectly. */

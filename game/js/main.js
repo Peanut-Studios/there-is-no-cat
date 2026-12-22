@@ -1,12 +1,13 @@
 // Wires the rules (logic.js), the picture (scene.js), the page (ui.js) and the sound together.
 import { Game, Round, ROOMS } from './logic.js';
 import { Scene, roomPixels, W, H } from './scene.js';
-import { SAVE_KEY, HOMES, CATS, CAT, fmt } from './data.js';
+import { SAVE_KEY, HOMES, CATS, CAT, fmt, fmtRate } from './data.js';
 import { dailyRoom } from './roomdata.js';
 import { dipColor, BRUSHES, STAMP_R } from './paint.js';
 import { SaveStore, encodeSave, decodeSave } from './save.js';
 import { packText, unpackText, makeJobs, toCode, fromCode } from './share.js';
 import { catCanvas, catFace } from './catart.js';
+import { TITLE_CAT } from './titlecat.js';
 import { audio } from './audio.js';
 import * as ui from './ui.js';
 
@@ -34,12 +35,17 @@ function pixels(where) { const k = where.day ? `d${where.day}` : `r${where.room}
 function go(screen) { state.screen = screen; ui.show(screen === 'find' ? 'play' : screen); $('cur').style.display = 'none'; if (screen !== 'play') $('card').classList.remove('on'); }
 
 function title() { go('title'); html($('title'), ui.titleHtml(state.game, today())); drawCover($('cover')); audio.music('menu'); }
-/** The cover: the parlour, with a cat that is hardly there. */
-export function drawCover(cv) {
-  const c = cv.getContext('2d'); const { cv: room, px } = pixels({ room: 1 }); c.fillStyle = '#2b2438'; c.fillRect(0, 0, 1280, 720); const k = 720 / H; c.drawImage(room, 180, 0, W, H, 0, 0, W * k, H * k);
-  const g = c.createLinearGradient(0, 0, 760, 0); g.addColorStop(0, 'rgba(31,79,80,.96)'); g.addColorStop(0.62, 'rgba(31,79,80,.9)'); g.addColorStop(1, 'rgba(31,79,80,0)'); c.fillStyle = g; c.fillRect(0, 0, 800, 720);
-  void px; void catCanvas; void catFace;
+/** The title picture: the parlour, with a cat that is hardly there. Its eyes follow the pointer. */
+let cover = null;
+function drawCover(cv) {
+  const { cv: room, px } = pixels({ room: 1 }); const k = 720 / H; const back = document.createElement('canvas'); back.width = 1280; back.height = 720; const c = back.getContext('2d'); const { job } = makeJobs(unpackText(TITLE_CAT).cats, px)[0];
+  c.save(); c.scale(k, k); c.translate(-180, 0); c.drawImage(room, 0, 0); c.drawImage(room, 735, 150, 56, 34, 735, 203, 56, 34); c.translate(job.x, job.y); c.drawImage(catCanvas(job), 0, 0, job.w, job.h); c.restore();
+  const g = c.createLinearGradient(0, 0, 640, 0); g.addColorStop(0, 'rgba(31,79,80,.97)'); g.addColorStop(0.6, 'rgba(31,79,80,.9)'); g.addColorStop(1, 'rgba(31,79,80,0)'); c.fillStyle = g; c.fillRect(0, 0, 640, 720);
+  cover = { cv, back, job, k, blink: 2, look: null }; coverFace();
 }
+function coverFace(eyes = 'open') { const { cv, back, job, k, look } = cover; const c = cv.getContext('2d'); c.drawImage(back, 0, 0); c.save(); c.scale(k, k); c.translate(job.x - 180, job.y); catFace(c, job, { eyes, lines: 0.4, look }); c.restore(); }
+document.addEventListener('pointermove', (ev) => { if (state.screen !== 'title' || !cover) return; const b = $('stage').getBoundingClientRect(); cover.look = [(ev.clientX - b.left) / scale / cover.k + 180 - cover.job.x, (ev.clientY - b.top) / scale / cover.k - cover.job.y]; coverFace(); });
+setInterval(() => { if (state.screen === 'title' && cover && !document.hidden) { coverFace('shut'); setTimeout(() => { if (state.screen === 'title') coverFace(); }, 140); } }, 4200);
 
 function map(home = state.home) {
   state.home = home; state.round = null; go('map'); audio.music('menu'); audio.loop('gaze', false);
@@ -53,7 +59,7 @@ function drawMap() {
 function drawShop() { const s = ui.shopHtml(state.game, state.tab); html($('tabs'), s.tabs); if (html($('list'), s.body)) ui.drawIcons($('list')); }
 // Numbers that run: updated in place, once a second.
 function tickMap() {
-  if (state.screen !== 'map') return; const g = state.game; $('money').textContent = fmt(g.treats); $('rate').textContent = fmt(g.perMinute);
+  if (state.screen !== 'map') return; const g = state.game; $('money').textContent = fmt(g.treats); $('rate').textContent = fmtRate(g.perMinute);
   for (const b of $('list').querySelectorAll('.item')) b.classList.toggle('can', b.dataset.cost !== '' && !b.disabled && g.treats >= Number(b.dataset.cost));
   for (const b of $('tabs').querySelectorAll('button')) b.lastElementChild.classList.toggle('on', ui.canAny(g, b.dataset.id)); const m = $('moveBtn'); if (m) m.disabled = !g.canOpenHome();
 }
@@ -67,7 +73,7 @@ function thumbs() { const run = ++thumbRun; const list = [...$('page').querySele
 function startRound(where) {
   const g = state.game; const p = pixels(where); const seed = params.has('seed') ? Number(params.get('seed')) : Math.floor(Math.random() * 1e9);
   const r = where.day ? g.dailyRound(roomOf(where), where.day, p.px) : g.round(where.room, p.px, seed); state.round = r; state.where = where; r.seed3 = seed % 97; scene.view = { pointer: null }; scene.enter = undefined; go('play'); scene.setRoom(r.room, seedOf(where)); $('card').classList.remove('on');
-  const spots = [[500, 230], [840, 250], [660, 300]]; const cats = where.day ? g.lastCats.slice(0, 1) : g.lastCats.slice(0, r.kit.maxCats); cats.forEach((c, i) => r.addCat(c, g.lastPose, ...spots[i])); if (!g.poses.includes(g.lastPose) && !where.day) r.setPose('loaf');
+  const spots = [[500, 230], [860, 250], [660, 40]]; const cats = where.day ? g.lastCats.slice(0, 1) : g.lastCats.slice(0, r.kit.maxCats); cats.forEach((c, i) => { r.addCat(c, g.lastPose, ...spots[i]); r.makeRoom(); }); if (!g.poses.includes(g.lastPose) && !where.day) r.setPose('loaf');
   Object.assign(tools, { pot: 0, tool: 'dip', size: 'fat', behind: false }); audio.play('open'); audio.music('place'); drawPlay(); say(g.seen.place ? null : '<b>Drag the cat</b> to a hiding place. Busy places take more nerve, and pay more.');
 }
 let hint = null;
@@ -80,10 +86,10 @@ function drawPlay() {
 }
 function drawOver() {
   const r = state.round; const o = $('over'); if (state.screen === 'find') { drawFindOver(); return; } if (!r) return; let s = '';
-  if (r.phase === 'place') { s += '<button class="btn small pale back" data-act="map">Contents</button>'; r.cats.forEach((c, i) => { const n = r.nerveMult(c); const clear = r.clear(i); const below = c.job.y < 74; s += `<div class="nerve ${n < 1.8 ? 'n1' : n < 2.9 ? 'n2' : 'n3'}" style="left:${Math.max(330, Math.min(1180, c.job.x + c.job.w / 2))}px;top:${below ? c.job.y + c.job.h + 66 : c.job.y - 8}px">${clear ? `<b>Nerve x${n.toFixed(1)}</b><small>${n < 1.8 ? 'Easy to match' : n < 2.9 ? 'Some detail behind it' : 'Hard to match'}</small>` : '<b>Too close</b><small>Cats may not overlap</small>'}</div>`; }); }
+  if (r.phase === 'place') { s += '<button class="btn small pale back" data-act="map">Contents</button>' + ui.placeStory(r); r.cats.forEach((c, i) => { const n = r.nerveMult(c); const clear = r.clear(i); const below = c.job.y < 74; s += `<div class="nerve ${n < 1.8 ? 'n1' : n < 2.9 ? 'n2' : 'n3'}" style="left:${Math.max(330, Math.min(1180, c.job.x + c.job.w / 2))}px;top:${below ? c.job.y + c.job.h + 66 : c.job.y - 8}px">${clear ? `<b>Nerve x${n.toFixed(1)}</b><small>${n < 1.8 ? 'Easy to match' : n < 2.9 ? 'Some detail behind it' : 'Hard to match'}</small>` : '<b>Too close</b><small>Cats may not overlap</small>'}</div>`; }); }
   if (r.phase === 'paint') s += `<div class="clock" id="clock"><b>${Math.ceil(r.left)}</b><small>${r.started ? `until ${r.owner.name.split(',')[0]}` : 'starts at the first dip'}</small></div>`;
   if (r.phase === 'look' || r.phase === 'done') { const g = r.gaze; const text = r.phase === 'look' ? (g.kind === 'enter' ? r.owner.hello[r.seed3 % r.owner.hello.length] : g.tag || (g.kind === 'think' ? 'Hmm...' : '')) : ''; if (text) s += `<div class="bubble">${text}</div>`; if (r.phase === 'done' && !r.verdict.allSafe && !scene.view.lightsUp) s += `<div class="bubble cat">${r.owner.cat}</div>`; }
-  if (r.phase === 'done' && scene.view.marks) r.verdict.list.forEach((q, i) => { if (q.worst && (!q.safe || q.worst.amount > 0.22)) s += `<div class="why" style="left:${Math.max(330, Math.min(740, q.c.job.x + q.worst.x))}px;top:${Math.min(540, q.c.job.y + q.worst.y + q.worst.r + 26)}px">${ui.whyText(q, r.seed3 + i)}</div>`; });
+  if (r.phase === 'done' && scene.view.marks) r.verdict.list.forEach((q, i) => { if (q.worst && (!q.safe || q.worst.amount > 0.22)) s += `<div class="why" style="left:${Math.max($('card').classList.contains('left') ? 790 : 330, Math.min($('card').classList.contains('left') ? 1140 : 710, q.c.job.x + q.worst.x))}px;top:${Math.min(540, q.c.job.y + q.worst.y + q.worst.r + 26)}px">${ui.whyText(q, r.seed3 + i)}</div>`; });
   if (hint && r.phase !== 'done') s += `<div class="hintbar">${hint}</div>`;
   html(o, s);
 }
@@ -101,7 +107,7 @@ function handle(events) {
   for (const e of events) {
     if (e.t === 'dip') audio.play('dip', { i: e.i }); else if (e.t === 'dunk') audio.play('dunk'); else if (e.t === 'stamp') audio.play('stamp'); else if (e.t === 'cut') audio.play('pose'); else if (e.t === 'tick') audio.play('tick');
     else if (e.t === 'late') toast('Too late. The door!');
-    else if (e.t === 'look') { stroke = null; audio.loop('brush', false); $('cur').style.display = 'none'; scene.view.peek = false; scene.view.hideCats = false; tools.behind = false; scene.g = { x: 300, y: 320, rx: 120, ry: 110 }; audio.play('door'); audio.music('look'); audio.play('mumble', { who: r.ownerId, mood: 'ask' }); drawPlay(); say(g.seen.look ? null : `When ${r.owner.name} looks at the cat, <b>hold your breath</b>. Let go to breathe.`); } else if (e.t === 'step') { if (e.s.tag && e.s.kind === 'away') audio.play('hmm', { who: r.ownerId }); if (e.s.kind === 'think') audio.play('mumble', { who: r.ownerId, mood: 'hmm' }); drawOver(); } else if (e.t === 'breathin') audio.play('breathin'); else if (e.t === 'breathout') audio.play('breathout'); else if (e.t === 'gasp') { audio.play('gasp'); toast('Out of breath!'); } else if (e.t === 'twitch') audio.play('twitch'); else if (e.t === 'done') finish();
+    else if (e.t === 'look') { stroke = null; audio.loop('brush', false); $('cur').style.display = 'none'; scene.view.peek = false; scene.view.hideCats = false; tools.behind = false; scene.g = { x: 300, y: 320, rx: 120, ry: 110 }; audio.play('door'); audio.music('look'); audio.play('mumble', { who: r.ownerId, mood: 'ask' }); drawPlay(); say(g.seen.look ? null : `When ${r.owner.name.split(',')[0]} looks at the cat, <b>hold your breath</b>. Let go to breathe.`); } else if (e.t === 'step') { if (e.s.tag && e.s.kind === 'away') audio.play('hmm', { who: r.ownerId }); if (e.s.kind === 'think') audio.play('mumble', { who: r.ownerId, mood: 'hmm' }); drawOver(); } else if (e.t === 'breathin') audio.play('breathin'); else if (e.t === 'breathout') audio.play('breathout'); else if (e.t === 'gasp') { audio.play('gasp'); toast('Out of breath!'); } else if (e.t === 'twitch') audio.play('twitch'); else if (e.t === 'done') finish();
   }
 }
 function finish() {
@@ -109,7 +115,7 @@ function finish() {
   audio.loop('gaze', false); scene.doneAt = scene.t; scene.view.marks = true; hint = null; hold(false);
   if (v.allSafe) { audio.play('mumble', { who: r.ownerId, mood: 'nothing' }); setTimeout(() => { audio.play('safe'); audio.music('win'); }, 420); } else { audio.play('mumble', { who: r.ownerId, mood: 'cat' }); setTimeout(() => audio.play('caught'), 260); audio.music(null); }
   drawPlay(); const card = $('card'); const mid = r.cats.reduce((n, c) => n + c.job.x + c.job.w / 2, 0) / r.cats.length; card.className = `${v.allSafe ? '' : 'bad'} ${mid > 740 ? 'left' : ''}`;  card._h = null; html(card, ui.verdictCard(g, r, news));
-  setTimeout(() => { if (state.round !== r) return; scene.view.lightsUp = true; card.classList.add('on'); scene.dirty = true; drawOver(); (news.stars || []).forEach((k, i) => setTimeout(() => audio.play('star', { i: k }), 300 + i * 200)); if (!r.daily) countUp(v.pay); if (news.ending) setTimeout(() => ending(), 1600); }, v.allSafe ? 900 : 1300);
+  setTimeout(() => { if (state.round !== r) return; scene.view.lightsUp = true; card.classList.add('on'); $('toasts').textContent = ''; scene.dirty = true; drawOver(); (news.stars || []).forEach((k, i) => setTimeout(() => audio.play('star', { i: k }), 300 + i * 200)); if (!r.daily) countUp(v.pay); if (news.ending) setTimeout(() => ending(), 1600); }, v.allSafe ? 900 : 1300);
 }
 function countUp(to) { const el = $('payN'); if (!el) return; const t0 = performance.now(); let k = 0; const f = () => { const t = Math.min(1, (performance.now() - t0) / 700); if (!el.isConnected) return; el.textContent = fmt(to * t * (2 - t)); if (t * 7 > k) { audio.play('treat', { i: k }); k++; } if (t < 1) setTimeout(f, 33); }; f(); }
 function ending() { audio.music('end'); modal(ui.endHtml(state.game), true); const c = $('endPic').getContext('2d'); const p = scene.cv; c.drawImage(p, 0, p.height * 0.1, p.width, p.width * (330 / 972), 0, 0, 972, 330); }
@@ -178,11 +184,11 @@ const ACT = {
   move() { if (state.game.openHome()) { audio.play('unlock'); save(true); state.home = state.game.homes - 1; drawMap(); toast(`Welcome to ${HOMES[state.home].name}.`); } },
   up(d) { if (state.game.buy(d.id)) bought(); else broke(); }, cat(d) { if (state.game.buyCat(d.id)) { state.game.lastCats = [d.id]; bought(); audio.play('meow', { i: CATS.findIndex((c) => c.id === d.id) }); } else broke(); }, pose(d) { if (state.game.buyPose(d.id)) { state.game.lastPose = d.id; bought(); audio.play('pose'); } else broke(); },
   room(d) { startRound({ room: Number(d.i) }); }, next() { startRound({ room: state.game.nextRoom }); }, again() { startRound(state.where); }, daily() { startRound({ day: today() }); },
-  pickcat(d) { const r = state.round; const k = r.cats.findIndex((c) => c.cat === d.id); if (k >= 0) { if (r.cats.length > 1 && k === r.active) r.removeCat(k); else r.select(k); } else if (r.cats.length < r.kit.maxCats) { const s = [[840, 250], [300, 250], [560, 60], [980, 60]]; r.addCat(d.id, 'loaf', ...s[r.cats.length]); for (const q of s) { if (r.clear(r.active)) break; r.move(...q); } } else r.swapCat(d.id); audio.play('meow', { i: CATS.findIndex((c) => c.id === d.id) }); drawPlay(); },
+  pickcat(d) { const r = state.round; const k = r.cats.findIndex((c) => c.cat === d.id); if (k >= 0) { if (r.cats.length > 1 && k === r.active) r.removeCat(k); else r.select(k); } else if (r.cats.length < r.kit.maxCats) { r.addCat(d.id, 'loaf', 840, 250); r.makeRoom(); } else r.swapCat(d.id); audio.play('meow', { i: CATS.findIndex((c) => c.id === d.id) }); drawPlay(); },
   pickpose(d) { state.round.setPose(d.id); audio.play('pose'); drawPlay(); }, flip() { const r = state.round; r.setPose(r.cur.job.pose, !r.cur.job.flip); audio.play('pose'); drawPlay(); }, paint: beginPaint,
   pot(d) { pickPot(Number(d.i)); }, brush(d) { tools.size = d.id; tools.tool = state.round.pots[tools.pot] ? 'brush' : 'dip'; audio.play('click'); drawPlay(); }, dunk: dunkNow, ruler() { tools.ruler = !tools.ruler; audio.play('click'); drawPlay(); }, potato() { const r = state.round; tools.tool = 'potato'; r.potato = null; audio.play('click'); drawPlay(); say(state.game.seen.potato ? null : 'Click the room to <b>cut a print</b>, then stamp it on the cat.'); state.game.seen.potato = 1; }, mirror: peekNow, undo: undoNow, ready: readyNow, behind() {},
   owners() { scene.view.peek = !scene.view.peek; scene.view.marks = !scene.view.peek; scene.dirty = true; audio.play('peek'); drawOver(); }, bare() { scene.view.hideCats = !scene.view.hideCats; scene.dirty = true; audio.play('click'); },
-  dare, copylink() { copy($('dareLink').value); }, copycode() { copy($('dareCode').value); }, find() { audio.play('open'); modal(ui.findHtml()); $('findCode').focus(); }, findgo() { openFind($('findCode').value); }, leavefind() { state.find = null; history.replaceState(null, '', location.pathname + location.search); if (state.game.hidings) map(); else title(); },
+  dare, copylink() { copy(`There is no cat in this picture. ${$('dareLink').value}`); }, copycode() { copy($('dareCode').value); }, find() { audio.play('open'); modal(ui.findHtml()); $('findCode').focus(); }, findgo() { openFind($('findCode').value); }, leavefind() { state.find = null; history.replaceState(null, '', location.pathname + location.search); if (state.game.hidings) map(); else title(); },
   close() { audio.play('close'); closeModal(); if (state.screen === 'map') drawMap(); }, async settings() { audio.play('open'); modal(ui.settingsHtml(state.game)); $('saveCode').value = await encodeSave(state.game.toJSON()); }, calm(d) { state.game.settings.calm = d.v === '1'; save(); ACT.settings(); }, fps(d) { state.game.settings.fps = Number(d.v); save(); ACT.settings(); },
   copysave() { copy($('saveCode').value); }, async loadsave() { const o = await decodeSave($('saveCode').value); if (!o) { toast('That is not a save code.'); return; } state.game = Game.fromJSON(o); thumbCache.clear(); save(true); closeModal(); map(0); toast('Loaded.'); }, reset() { modal('<h2>Start over?</h2><p>All treats, cats and pictures go. The cat will not remember a thing.</p><div class="row"><button class="btn red" data-act="reset2">Start over</button><button class="btn pale" data-act="close">Keep playing</button></div>'); }, async reset2() { await store.clear(); state.game = new Game(); thumbCache.clear(); save(true); closeModal(); title(); },
 };

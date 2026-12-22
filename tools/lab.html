@@ -2,9 +2,12 @@
 // The balance lab: bots play careers on the real rooms. Driven by tools/balance.mjs and tests/rooms.mjs.
 import { ROOMS, W, H } from '/game/js/roomdata.js';
 import { paintRoom } from '/game/js/rooms.js';
-import { CATS } from '/game/js/data.js';
 import { Game } from '/game/js/logic.js';
-import { playRound, shop } from '/game/js/bot.js';
+import { playRound, shop, paintLikeAPerson, paintFlat, paintRandom } from '/game/js/bot.js';
+import { PaintJob } from '/game/js/paint.js';
+import { judge } from '/game/js/judge.js';
+import { OWNERS, HOMES, CATS } from '/game/js/data.js';
+import { makeRng } from '/game/js/rng.js';
 const cache = {};
 window.px = (i) => { if (cache[i]) return cache[i]; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }); paintRoom(c, ROOMS[i], i + 1); return (cache[i] = { data: c.getImageData(0, 0, W, H).data, w: W, h: H }); };
 window.SKILLS = { good: { shake: 1.4, speed: 480, tries: 5, margin: 8 }, normal: { shake: 2.2, speed: 380, tries: 3, margin: 5 }, lazy: { shake: 3.4, speed: 300, tries: 1, margin: 0 }, sloppy: { sloppy: 0.8, tries: 1 } };
@@ -19,5 +22,7 @@ window.career = async (skill, seed, maxMin = 240) => {
   }
   return { skill, seed, min: Math.round(t / 60), rounds, caught, done: g.roomsDone, ended: g.ended, treats: Math.round(g.treats), stars: g.stars, up: g.up, poses: g.poses.length, cats: g.cats.length, log, per, idleShare: +((g.perMinute)).toFixed(0) };
 };
+// How each owner sees four painters in rooms from..to: the mean match over a few busy places.
+window.eyes = (from, to) => { const out = []; for (let i = from; i < to; i++) { const px = window.px(i); const o = OWNERS[HOMES[ROOMS[i].home].owner]; const rng = makeRng(i + 7); const sum = { none: 0, random: 0, flat: 0, careful: 0 }; const N = 4; for (let k = 0; k < N; k++) { const pose = ['loaf', 'sit', 'curl', 'loaf'][k]; const x = rng.int(240, 1000); const y = rng.int(60, 330); const at = (paint) => { const j = new PaintJob({ pose, x, y, pots: 6 }); j.px = px; paint(j); return judge(px, j, o.sight).match / N; }; sum.none += at(() => {}); sum.random += at((j) => paintRandom(px, j, k + 1)); sum.flat += at((j) => paintFlat(px, j)); sum.careful += at((j) => paintLikeAPerson(px, j, { brushes: ['fat', 'medium', 'fine'], dunk: true, seconds: 70, shake: 1.6, seed: k + 1 })); } out.push({ id: ROOMS[i].id, need: o.need, ...Object.fromEntries(Object.entries(sum).map(([a, b]) => [a, Math.round(b)])) }); } return out; };
 document.body.dataset.ready = 1;
 </script>

@@ -100,7 +100,7 @@ i.treat { display: inline-block; width: .82em; height: .82em; border-radius: 50%
 #cur canvas { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 2px #fff8e6, 0 0 0 4px var(--ink); opacity: .92; }
 #tray { position: absolute; left: 0; top: 590px; width: 1280px; height: 130px; background: var(--paper); border-top: 5px solid var(--ink); display: flex; align-items: center; gap: 18px; padding: 0 22px; }
 .story { flex: 1; min-width: 0; font-size: 20px; line-height: 1.35; } .story small { display: block; font-size: 15px; color: var(--soft); margin-top: 4px; font-style: italic; }
-.back { position: absolute; left: 14px; top: 12px; }
+.back { position: absolute; left: 14px; top: 12px; } .cap { position: absolute; left: 150px; top: 12px; max-width: 520px; background: var(--card); border-radius: 11px 13px 10px 14px; padding: 7px 15px 9px; font-size: 17.5px; line-height: 1.25; box-shadow: 0 3px 0 rgba(43,36,56,.3); } .cap small { display: block; font-size: 14px; color: var(--soft); font-style: italic; margin-top: 2px; }
 .nerve { position: absolute; transform: translate(-50%, -100%); text-align: center; background: var(--card); padding: 7px 14px 6px; border-radius: var(--cut); box-shadow: 0 3px 0 rgba(43,36,56,.35); white-space: nowrap; }
 .nerve b { font-family: var(--show); font-weight: 400; font-size: 25px; display: block; line-height: 1; } .nerve small { font-size: 14px; color: var(--soft); }
 .nerve.n1 b { color: var(--leaf); } .nerve.n2 b { color: var(--ochre2); } .nerve.n3 b { color: var(--red); }
@@ -112,7 +112,7 @@ i.treat { display: inline-block; width: .82em; height: .82em; border-radius: 50%
 .group { display: flex; align-items: center; gap: 8px; } .sep { width: 3px; height: 74px; background: var(--line); border-radius: 2px; flex: none; }
 .lab { font-size: 13px; color: var(--soft); text-align: center; margin-top: 3px; }
 .pot { width: 62px; height: 90px; position: relative; } .pot svg { width: 62px; height: 72px; display: block; overflow: visible; }
-.pot .n { position: absolute; left: 0; right: 0; bottom: 0; font-size: 12.5px; color: var(--soft); text-align: center; }
+.pot .n { position: absolute; left: 0; right: 0; bottom: -1px; font-size: 12.5px; color: var(--soft); text-align: center; }
 .pot.on svg { filter: drop-shadow(0 0 0 var(--ink)); transform: translateY(-5px); } .pot.on::after { content: ''; position: absolute; left: 9px; right: 9px; bottom: -5px; height: 4px; border-radius: 3px; background: var(--red); }
 .tool { width: 62px; height: 84px; border-radius: var(--cut); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; } .tool svg { width: 46px; height: 46px; } .tool span { font-size: 12.5px; color: var(--soft); margin-top: 3px; white-space: nowrap; } .tool:hover:not(:disabled) { background: var(--paper2); }
 .tool.on { background: var(--ochre); } .tool.on span { color: var(--ink); } .tool:disabled { opacity: .38; } .tool em { position: absolute; right: 3px; top: 2px; font-style: normal; font-weight: 700; font-size: 13px; background: var(--ink); color: #fff8e6; border-radius: 9px; padding: 1px 6px; }
@@ -137,3 +137,6 @@ i.treat { display: inline-block; width: .82em; height: .82em; border-radius: 50%
 .toasts { position: absolute; left: 50%; top: 86px; transform: translateX(-50%); z-index: 25; pointer-events: none; display: grid; gap: 8px; justify-items: center; } .toast { background: var(--ink); color: #fff8e6; font-size: 18px; padding: 11px 20px 10px; border-radius: var(--cut); animation: pop .2s ease-out, away .4s 2.6s forwards; white-space: nowrap; }
 @keyframes pop { from { transform: scale(.86); opacity: 0; } } @keyframes slide { from { transform: translateX(60px); opacity: 0; } } @keyframes away { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition: none !important; } }
+
+/* eight pots and every tool still fit */
+.tight { gap: 3px; } .tight .pot { width: 51px; } .tight .pot svg { width: 51px; height: 60px; margin-top: 8px; } .tight ~ .group { gap: 3px; } .tight ~ .group .tool { width: 57px; }
