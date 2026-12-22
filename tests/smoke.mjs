@@ -40,7 +40,7 @@ await click('[data-act=ready]'); await advance(3.4); await wait(80); await shot(
 const first = await hideNow(); ok(first.safe && first.pay > 0, `the first hiding works (${first.match}%)`); await wait(900); await shot('5-safe'); console.log(`  ${strokes} strokes by mouse, match ${first.match}%, ${first.pay} treats`);
 
 step('getting caught');
-await click('#card [data-act=next]'); await click('[data-act=paint]'); await page.mouse.click(700, 500); const caught = await hideNow(); ok(!caught.safe, 'a bare cat is caught'); await wait(500); await shot('6-caught'); await click('[data-act=owners]'); await wait(60); await shot('7-owner-eyes');
+await click('#card [data-act=next]'); await click('[data-act=paint]'); await page.mouse.click(700, 500); const caught = await hideNow(); ok(!caught.safe, 'a bare cat is caught'); await advance(1); await wait(500); await shot('6-caught'); await click('[data-act=owners]'); await wait(60); await shot('7-owner-eyes');
 
 step('shop, then the rest of the first home');
 await click('#card [data-act=map]'); await S(() => { __pw.state.game.treats += 700; }); await wait(1100); await click('[data-act=up][data-id=medium]'); await click('[data-act=up][data-id=dunk]'); await click('[data-act=tab][data-id=house]'); await click('[data-act=up][data-id=stairs]'); await click('[data-act=tab][data-id=poses]'); await click('[data-act=pose][data-id=sit]'); ok(await S(() => { const g = __pw.state.game; return g.up.medium && g.up.dunk && g.up.stairs && g.poses.includes('sit') && g.treats < 700; }), 'buying works'); await wait(400); await shot('8-map');

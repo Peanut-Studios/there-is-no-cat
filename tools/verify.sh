@@ -22,16 +22,16 @@ size=$(du -sk build/web | cut -f1)
 echo "build/web: ${size} KB"
 [ "$size" -lt 10240 ] || { echo "web build over 10 MB"; exit 1; }
 
-echo "== in the browser: bots on the real rooms, the sounds, and the bot playing the page by mouse"
+echo "== sounds (on its own: it times how long the page is held up, so nothing else may run)"
+node tools/audio_check.mjs
+
+echo "== in the browser: bots on the real rooms, and the bot playing the page by mouse"
 mkdir -p build/logs
 node tests/rooms.mjs > build/logs/rooms.txt 2>&1 & rooms=$!
-node tools/audio_check.mjs > build/logs/audio.txt 2>&1 & audio=$!
 fail=0
 node tests/smoke.mjs build/web || fail=1
 wait $rooms || fail=1
-wait $audio || fail=1
 cat build/logs/rooms.txt
-tail -n 6 build/logs/audio.txt
 [ "$fail" = 0 ] || { echo "VERIFY FAIL"; exit 1; }
 
 echo "VERIFY PASS"
