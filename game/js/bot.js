@@ -42,8 +42,12 @@ export function paintLikeAPerson(px, job, o = {}) {
   return time;
 }
 
-/** One flat colour, picked from the middle of the cat. */
-export function paintFlat(px, job) { job.dip(0, px, job.x + job.w / 2, job.y + job.h / 2); job.add({ t: 'dunk', pot: 0 }); return 2; }
+/** One flat colour: the commonest one behind the cat. */
+export function paintFlat(px, job) {
+  const pts = []; for (let y = 6; y < job.h; y += 11) for (let x = 6; x < job.w; x += 11) if (job.base.map[Math.round(y * 2) * job.base.w + Math.round(x * 2)]) pts.push({ x, y, c: labOf(dipColor(px, job.x + x, job.y + y, 3)) });
+  let best = pts[0]; let bn = -1; for (const p of pts) { const n = pts.reduce((a, q) => a + (dist(p.c, q.c) < 0.05), 0); if (n > bn) { bn = n; best = p; } }
+  job.dip(0, px, job.x + best.x, job.y + best.y); job.add({ t: 'dunk', pot: 0 }); return 2;
+}
 
 /** Random dips and random scribbles. */
 export function paintRandom(px, job, seed = 1) { const r = makeRng(seed); for (let i = 0; i < job.pots.length; i++) job.dip(i, px, r.next() * px.w, r.next() * px.h); for (let i = 0; i < 26; i++) job.add({ t: 'brush', pot: i % job.pots.length, r: 24, pts: [[r.next() * job.w, r.next() * job.h], [r.next() * job.w, r.next() * job.h]] }); return 20; }
@@ -51,19 +55,19 @@ export function paintRandom(px, job, seed = 1) { const r = makeRng(seed); for (l
 /** Plays one hiding of `round` (place, paint, look) the way a person with `skill` would. Returns the seconds it took.
  *  skill: { shake, speed, tries: places considered, greedy: wants nerve } */
 export function playRound(round, cats, poses, skill = {}, seed = 1) {
-  const { shake = 2, speed = 400, tries = 3, margin = 8, sloppy = 0 } = skill; const rng = makeRng(seed); const k = round.kit;
+  const { shake = 2, speed = 400, tries = 3, margin = 8, sloppy = 0, flat = false } = skill; const rng = makeRng(seed); const k = round.kit;
   round.addCat(cats[0]); let secs = 9;
-  const spots = []; for (let i = 0; i < 26; i++) { const pose = rng.pick(poses); round.setPose(pose, rng.next() < 0.5); round.move(rng.int(232, 1200), rng.int(4, 560)); spots.push({ pose, flip: round.cur.job.flip, x: round.cur.job.x, y: round.cur.job.y, n: round.nerveMult(round.cur) }); }
-  spots.sort((a, b) => a.n - b.n); const limit = round.seconds; let best = null;
+  const spots = []; for (let i = 0; i < 26; i++) { const pose = rng.pick(poses); round.setPose(pose, rng.next() < 0.5); round.move(rng.int(232, 1200), rng.int(4, 560)); spots.push({ pose, flip: round.cur.job.flip, x: round.cur.job.x, y: round.cur.job.y, n: round.nerveMult(round.cur), flat: round.cur.flat, used: round.cur.used, no: !!round.trouble(0) }); }
+  { const fit = spots.filter((s) => !s.no); if (fit.length) spots.splice(0, spots.length, ...fit); } spots.sort((a, b) => (flat ? b.flat - a.flat : a.n - b.n)); const limit = round.seconds; let best = null;
   const opts = { brushes: k.brushes, dunk: k.dunk, seconds: limit - 3, shake, speed };
   for (let i = 0; i < tries; i++) {
-    const s = spots[Math.min(spots.length - 1, Math.round(((i + 0.5) / tries) * (spots.length - 1)))]; const j = new PaintJob({ pose: s.pose, flip: s.flip, x: s.x, y: s.y, coat: round.cur.job.coat, pots: k.pots }); j.px = round.px; const t = paintLikeAPerson(round.px, j, { ...opts, seed: seed + i });
-    const looks = round.owner.looks.map((l) => round.judgeWith(j, l.sight || 1)); const match = looks.reduce((a, b) => a + b.match, 0) / looks.length; const safe = match > round.need + margin; const pay = round.payFor([{ match, safe, c: { ...round.cur, nerve: 0, job: j }, nm: s.n }]).total; if (!best || (safe && !best.safe) || (safe === best.safe && pay > best.pay)) best = { s, pay, safe, t, seed: seed + i };
+    const s = flat ? spots[0] : spots[Math.min(spots.length - 1, Math.round(((i + 0.5) / tries) * (spots.length - 1)))]; const j = new PaintJob({ pose: s.pose, flip: s.flip, x: s.x, y: s.y, coat: round.cur.job.coat, pots: k.pots }); j.px = round.px; const t = flat ? paintFlat(round.px, j) : paintLikeAPerson(round.px, j, { ...opts, seed: seed + i });
+    const looks = round.owner.looks.map((l) => round.judgeWith(j, l.sight || 1)); const match = looks.reduce((a, b) => a + b.match, 0) / looks.length; const safe = match > round.need + margin; const pay = round.payFor([{ match, safe, c: { ...round.cur, nerve: 0, used: s.used, job: j }, nm: s.n }]).total; if (!best || (safe && !best.safe) || (safe === best.safe && pay > best.pay)) best = { s, pay, safe, t, seed: seed + i };
   }
-  round.setPose(best.s.pose, best.s.flip); round.move(best.s.x, best.s.y); const extra = [];
-  for (const c of cats.slice(1)) { if (round.cats.length >= k.maxCats) break; if (!round.addCat(c, best.s.pose)) break; let ok = false; for (let i = 0; i < 60 && !ok; i++) ok = round.move(rng.int(232, 1200), rng.int(4, 560)) && round.nerveMult(round.cur) < 2.2; if (!round.clear(round.active)) round.removeCat(round.active); else extra.push(c); secs += 5; }
-  round.startPaint(); round.started = true; const share = (limit - 3) / round.cats.length; let used = 0;
-  round.cats.forEach((c, i) => { if (sloppy) { c.job.dip(0, round.px, c.job.x + 20, c.job.y + 20); c.job.add({ t: 'brush', pot: 0, r: 24, pts: [[0, 40], [c.job.w * sloppy, 40], [0, c.job.h * 0.7], [c.job.w, c.job.h * 0.8]] }); used += 6; return; } used += paintLikeAPerson(round.px, c.job, { ...opts, seconds: share, seed: best.seed + i * 7, keepPots: i > 0 }); });
+  round.setPose(best.s.pose, best.s.flip); round.move(best.s.x, best.s.y);
+  for (const c of cats.slice(1)) { if (round.cats.length >= k.maxCats) break; if (!round.addCat(c, best.s.pose)) break; let ok = false; for (let i = 0; i < 60 && !ok; i++) ok = round.move(rng.int(232, 1200), rng.int(4, 560)) && !round.trouble(round.active) && round.nerveMult(round.cur) < 2.4; if (round.trouble(round.active)) round.removeCat(round.active); secs += 5; }
+  if (!round.startPaint()) { round.phase = 'paint'; round.left = round.total = round.seconds; } round.started = true; const share = (limit - 3) / round.cats.length; let used = 0;
+  round.cats.forEach((c, i) => { if (flat) { used += paintFlat(round.px, c.job); return; } if (sloppy) { c.job.dip(0, round.px, c.job.x + 20, c.job.y + 20); c.job.add({ t: 'brush', pot: 0, r: 24, pts: [[0, 40], [c.job.w * sloppy, 40], [0, c.job.h * 0.7], [c.job.w, c.job.h * 0.8]] }); used += 6; return; } used += paintLikeAPerson(round.px, c.job, { ...opts, seconds: share, seed: best.seed + i * 7, keepPots: i > 0 }); });
   round.left = Math.max(0, round.left - used); secs += used; round.ready();
   while (round.phase === 'look') { const g = round.gaze; round.hold(g.kind === 'cat' && round.stepT > (skill.react ?? 0.3)); round.tick(0.05); secs += 0.05; } round.takeEvents();
   return secs + 7;

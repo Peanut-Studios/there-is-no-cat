@@ -40,7 +40,8 @@ export class Scene {
     const at = (x, y) => (Math.max(0, Math.min(px.h - 1, y)) * px.w + Math.max(0, Math.min(px.w - 1, x))) * 4; const avg = (x, y, k) => (d[at(x, y) + k] + d[at(x + 1, y) + k] + d[at(x, y + 1) + k] + d[at(x + 1, y + 1) + k]) / 4;
     const e = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let gx = 0; let gy = 0; for (let k = 0; k < 3; k++) { gx += Math.abs(avg(job.x + x + D, job.y + y, k) - avg(job.x + x - D, job.y + y, k)); gy += Math.abs(avg(job.x + x, job.y + y + D, k) - avg(job.x + x, job.y + y - D, k)); } e[y * w + x] = Math.max(gx, gy); }
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; const v = e[i]; if (v < lim || !((v >= e[i - 1] && v >= e[i + 1]) || (v >= e[i - w] && v >= e[i + w]))) continue; for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) { const m = (y * 2 + q) * b.w + x * 2 + p; if (b.map[m]) { im.data[m * 4] = 43; im.data[m * 4 + 1] = 36; im.data[m * 4 + 2] = 56; im.data[m * 4 + 3] = Math.min(190, 60 + v); } } }
-    c.putImageData(im, 0, 0); this.traceKey = { ...(this.traceKey || {}), [key]: cv }; return cv;
+    c.putImageData(im, 0, 0); // a pale line beside every pencil line, for cats as dark as the pencil
+    const pale = mk(b.w, b.h); const q = pale.getContext('2d'); q.drawImage(cv, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff3d6'; q.fillRect(0, 0, b.w, b.h); c.globalCompositeOperation = 'destination-over'; c.drawImage(pale, 2, 2); this.traceKey = { ...(this.traceKey || {}), [key]: cv }; return cv;
   }
 
   burst(x, y, colors, n = 14) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; const v = 40 + Math.random() * 150; this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: 3 + Math.random() * 6, c: colors[i % colors.length], t: 0, life: 0.5 + Math.random() * 0.4 }); } this.dirty = true; }
@@ -72,6 +73,7 @@ export class Scene {
       round.cats.forEach((k, i) => this.drawCat(round, k, i));
       if (round.phase === 'look' || round.phase === 'done') { if (round.phase === 'look' || (round.phase === 'done' && !v.lightsUp)) this.eyes(round); this.drawOwner(round); }
       if (v.marks) this.marks(round);
+      if (v.rings) { c.save(); for (const q of v.rings) this.ring(q.x, q.y, q.r + 10); c.restore(); }
       if (v.peek) this.blurred(round.sight * (round.owner.looks[round.owner.looks.length - 1].sight || 1));
     }
     if (v.found) this.foundMarks(v.found);
@@ -128,7 +130,7 @@ export class Scene {
 
   // A red crayon ring: hand drawn, twice round.
   ring(x, y, r, grow = 1) { const { c } = this; c.save(); c.strokeStyle = CRAYON; c.lineWidth = 5; c.lineCap = 'round'; c.globalAlpha = 0.92; c.beginPath(); const n = 60; for (let i = 0; i <= n * grow; i++) { const a = -1.9 + (i / n) * 11.4; const q = r * (1.06 + Math.sin(a * 1.7 + r) * 0.045 + (i / n) * 0.07); c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q * 1.08, y + Math.sin(a) * q); } c.stroke(); c.restore(); }
-  marks(round) { const k = Math.min(1, (this.t - (this.doneAt || 0) - 0.2) / 0.5); if (k <= 0) return; for (const r of round.verdict.list) if (r.worst && (r.worst.amount > 0.1 || !r.safe)) this.ring(r.c.job.x + r.worst.x, r.c.job.y + r.worst.y, r.worst.r + 10, k); }
+  marks(round) { const k = Math.min(1, (this.t - (this.doneAt || 0) - 0.2) / 0.5); if (k <= 0) return; for (const r of round.verdict.list) if (r.worst && (round.verdict.allSafe ? r.worst.amount > 0.1 : !r.safe)) this.ring(r.c.job.x + r.worst.x, r.c.job.y + r.worst.y, r.worst.r + 10, k); }
   foundMarks(list) { for (const f of list) { if (f.ok) this.ring(f.x, f.y, f.r); else { const { c } = this; c.save(); c.strokeStyle = CRAYON; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(f.x - 13, f.y - 13); c.lineTo(f.x + 13, f.y + 13); c.moveTo(f.x + 13, f.y - 13); c.lineTo(f.x - 13, f.y + 13); c.stroke(); c.restore(); } } }
 
   // Everything through the owner's eyes: shrunk and stretched back, which blurs like their sight does.

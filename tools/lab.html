@@ -10,7 +10,7 @@ import { OWNERS, HOMES, CATS } from '/game/js/data.js';
 import { makeRng } from '/game/js/rng.js';
 const cache = {};
 window.px = (i) => { if (cache[i]) return cache[i]; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }); paintRoom(c, ROOMS[i], i + 1); return (cache[i] = { data: c.getImageData(0, 0, W, H).data, w: W, h: H }); };
-window.SKILLS = { good: { shake: 1.4, speed: 480, tries: 5, margin: 8 }, normal: { shake: 2.2, speed: 380, tries: 3, margin: 5 }, lazy: { shake: 3.4, speed: 300, tries: 1, margin: 0 }, sloppy: { sloppy: 0.8, tries: 1 } };
+window.SKILLS = { good: { shake: 1.4, speed: 480, tries: 5, margin: 8 }, normal: { shake: 2.2, speed: 380, tries: 3, margin: 5 }, lazy: { shake: 3.4, speed: 300, tries: 1, margin: 0 }, sloppy: { sloppy: 0.8, tries: 1 }, flat: { flat: true, tries: 1 } };
 window.career = async (skill, seed, maxMin = 240) => {
   const g = new Game(); let t = 0; let rounds = 0; let caught = 0; const log = []; const per = {}; let homes = 1; const s = window.SKILLS[skill];
   while (t < maxMin * 60 && !g.ended) {
