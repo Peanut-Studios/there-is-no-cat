@@ -124,8 +124,8 @@ i.treat { display: inline-block; width: .82em; height: .82em; border-radius: 50%
 #card h2 { font-size: 39px; line-height: .98; color: var(--teal); } #card.bad h2 { color: var(--crayon); }
 #card .sum { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; font-size: 17px; margin: 12px 0 8px; } #card .sum b { font-weight: 800; text-align: right; }
 #card .pay { font-family: var(--show); font-size: 50px; line-height: 1; color: var(--ochre2); border-top: 3px dotted var(--line); padding-top: 10px; display: flex; align-items: center; gap: 10px; }
-#card .got { font-size: 15.5px; margin: 7px 0 0; display: flex; align-items: center; gap: 7px; } #card .got svg { width: 22px; height: 22px; fill: var(--ochre); flex: none; }
-#card .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; } #card .btns .wide { grid-column: 1 / 3; } #card .btn { padding-left: 8px; padding-right: 8px; }
+#card .got { font-size: 15.5px; margin: 5px 0 0; display: flex; align-items: center; gap: 7px; } #card .got svg { width: 22px; height: 22px; fill: var(--ochre); flex: none; }
+#card .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } #card .btns .wide { grid-column: 1 / 3; } #card .btn { padding-left: 8px; padding-right: 8px; }
 
 /* ---------- modal, tip, toasts ---------- */
 .modal { position: absolute; inset: 0; display: none; place-items: center; background: rgba(33,26,44,.72); z-index: 20; } .modal.on { display: grid; }
@@ -138,5 +138,20 @@ i.treat { display: inline-block; width: .82em; height: .82em; border-radius: 50%
 @keyframes pop { from { transform: scale(.86); opacity: 0; } } @keyframes slide { from { transform: translateX(60px); opacity: 0; } } @keyframes away { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition: none !important; } }
 
-/* eight pots and every tool still fit */
+/* eight pots and every tool fit, and each has its own place from the start */
 .tight { gap: 3px; } .tight .pot { width: 51px; } .tight .pot svg { width: 51px; height: 60px; margin-top: 8px; } .tight ~ .group { gap: 3px; } .tight ~ .group .tool { width: 57px; }
+.pot.none { opacity: .16; } .tool.none { border: 2px dashed var(--line); opacity: .55; height: 62px; } .pot.dip svg { animation: dip .7s ease-in-out infinite alternate; } @keyframes dip { to { transform: translateY(-11px) rotate(-4deg); } }
+
+/* ---------- signs over the picture ---------- */
+.cap b, .hintbar b { font-weight: 700; } .cap { max-width: 540px; } .cap.right { left: auto; right: 18px; } .cap.thin { opacity: .35; }
+.hintbar.top { bottom: auto; top: 84px; }
+.clock { transition: opacity .15s; } .clock.left { right: auto; left: 240px; } .clock.ghost { opacity: .14; }
+.back .btn + br + .btn { margin-top: 9px; } #over .tag { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; font-size: 14px; font-weight: 700; background: var(--card); color: var(--soft); padding: 3px 11px 4px; border-radius: 9px 11px 8px 12px; box-shadow: 0 2px 0 rgba(43,36,56,.35); opacity: .85; } #over .tag.on { background: var(--ink); color: #fff8e6; } #over .tag.big { font-family: var(--show); font-weight: 400; font-size: 30px; padding: 6px 15px 4px; background: var(--ink); color: #ffd673; opacity: 1; }
+.why i { display: inline-block; width: 24px; height: 24px; border-radius: 50%; border: 3px solid #fff8e6; margin: -4px 0 -5px 9px; }
+.pick.act { box-shadow: 0 0 0 3px var(--ink); }
+#card .whyp { font-size: 15.5px; line-height: 1.35; margin-top: 8px; } #card.off { display: none; } #card .sum u { text-decoration: none; color: var(--crayon); font-weight: 700; } #card .got.want { color: var(--soft); } #card .got.want svg { fill: var(--line); }
+
+/* ---------- what comes next, and strays ---------- */
+.page .who > div { flex: 1; min-width: 0; } .goal { flex: none; width: 186px; text-align: left; font-size: 14px; line-height: 1.3; background: var(--paper2); border-radius: var(--cut); padding: 7px 13px 8px; box-shadow: 0 3px 0 var(--line); } .goal b { display: block; color: var(--red2); } .goal:hover { filter: brightness(1.04); }
+.strays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; } .stray { background: var(--paper2); border-radius: var(--cut); padding: 13px 10px 11px; box-shadow: 0 4px 0 var(--line); } .stray b { display: block; font-family: var(--show); font-weight: 400; font-size: 21px; line-height: 1.05; } .stray span { font-size: 15px; font-weight: 700; color: var(--ochre2); } .stray:hover:not(:disabled) { filter: brightness(1.04); transform: translateY(-2px); } .stray:disabled { opacity: .55; }
+.tech { font-size: 14px !important; color: var(--soft); }

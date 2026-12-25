@@ -19,6 +19,17 @@ export function dipColor(px, x, y, r = 2) {
   return [Math.round(R / n), Math.round(G / n), Math.round(B / n)];
 }
 
+const near3 = (d, i, c, t) => Math.abs(d[i] - c[0]) + Math.abs(d[i + 1] - c[1]) + Math.abs(d[i + 2] - c[2]) < t;
+/** What a pot picks up: the colour a person means when they click there. A thin streak, a speck or the line between two
+ *  tiles gives way to the colour round it; anything as wide as a chair leg counts. */
+export function pickColor(px, x, y, r = 8) {
+  const cx = Math.max(r, Math.min(px.w - 1 - r, Math.round(x))); const cy = Math.max(r, Math.min(px.h - 1 - r, Math.round(y))); const d = px.data; const pts = []; const T = 42;
+  for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) if (u * u + v * v <= r * r) pts.push(((cy + v) * px.w + cx + u) * 4);
+  const group = (c) => { let n = 0; const s = [0, 0, 0]; for (const i of pts) if (near3(d, i, c, T)) { n++; s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; } return { n, rgb: n ? s.map((q) => Math.round(q / n)) : c }; };
+  const here = group(dipColor(px, x, y, 1)); if (here.n > pts.length * 0.3) return here.rgb;
+  let best = here; for (let k = 0; k < pts.length; k += 9) { const g = group([d[pts[k]], d[pts[k] + 1], d[pts[k] + 2]]); if (g.n > best.n) best = g; } return best.rgb;
+}
+
 /** A potato print: a round patch of the room, cut down to four flat colours. */
 export function cutStamp(px, sx, sy, r = STAMP_R) {
   const n = r * 2 + 1; const pts = [];
@@ -58,10 +69,13 @@ export class PaintJob {
 
   colorOf(v) { return v === 1 ? this.coat[0] : v === 2 ? this.coat[1] : this.inks[v - FIRST_INK]; }
 
-  /** A pot can be dipped again until something is painted with it. */
+  /** Is anything painted with this pot? */
   potLocked(i) { return this.strokes.some((s) => s.pot === i); }
 
-  dip(i, px, sx, sy) { if (this.potLocked(i)) return false; this.pots[i] = { rgb: dipColor(px, sx, sy), sx: Math.round(sx), sy: Math.round(sy) }; return true; }
+  dip(i, px, sx, sy) { const rgb = pickColor(px, sx, sy); this.pots[i] = { rgb, sx: Math.round(sx), sy: Math.round(sy) }; this.recolor(i, rgb); return true; }
+
+  /** Everything painted with pot i takes on its new colour. */
+  recolor(i, rgb) { let n = 0; for (const s of this.strokes) if (s.pot === i && s.t !== 'stamp') { s.rgb = rgb; n++; } if (n) this.reset(); return n > 0; }
 
   /** Adds a stroke: {t:'dunk', pot} | {t:'brush', pot, r, pts:[[x,y],...]} | {t:'stamp', sx, sy, x, y}. Points are in the cat's box. */
   add(s) { this.strokes.push(s); this.apply(s); return s; }
