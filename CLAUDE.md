@@ -28,6 +28,11 @@ This repo is one small game made from the studio web template (`MiBingy/web-game
 ## Runs light (z's PC fans went loud on two games)
 - Draw only when something changed. The smoke test counts draws on a resting page; keep it at zero on the contents page.
 
+## itch.io is switched OFF (since 2026-12-25)
+- Another game is using this game's itch.io page until itch.io allows more pages, so nothing here may reach it. The folder `itch/` is named `itch-paused/` for now: builds skip the upload and the studio PC finds no cover or store text to apply. Never create `itch/` by hand.
+- To turn it back on, once this game has a page again: `tools/itch_page.sh on`, commit, push. If the page's address is not `there-is-no-cat`, the `ITCH_GAME` repo variable has to be set first.
+- Until then, the private play page (a claude.ai artifact) is how z plays. Read `itch/` below as `itch-paused/`.
+
 ## Done means
 - `tools/verify.sh` passes: syntax check, the playtest (rules), the web build (under 10 MB), the bots on the real rooms, the sound check and the browser smoke test, where the bot plays a whole run by clicking the real interface with no script errors.
 - Look at the screenshots in `build/screens/` before calling a visual change done.

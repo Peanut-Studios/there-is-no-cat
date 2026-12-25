@@ -8,4 +8,4 @@ A browser game: plain JavaScript modules, HTML and CSS, no build step. `game/` i
 - `tools/verify.sh` runs every check (needs Node 20+ and Playwright's Chromium)
 - `GAME.md` is the design, `docs/ARCHITECTURE.md` how the code fits together, `CREDITS.md` the fonts
 
-Play: https://mibingy.itch.io/there-is-no-cat
+The game has no itch.io page of its own right now, so uploads are switched off. `tools/itch_page.sh on` turns them back on.
