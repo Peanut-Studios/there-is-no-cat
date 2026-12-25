@@ -3,6 +3,7 @@
 # Needs: BUTLER_API_KEY, ITCH_USER, ITCH_GAME (the game's URL slug on itch.io).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [ -d itch-paused ]; then echo "ship: itch.io uploads are OFF (tools/itch_page.sh on turns them back on)"; exit 0; fi
 : "${BUTLER_API_KEY:?set BUTLER_API_KEY}" "${ITCH_USER:?set ITCH_USER}" "${ITCH_GAME:?set ITCH_GAME}"
 [ -f build/web/index.html ] || { echo "ship: run tools/verify.sh first"; exit 1; }
 if ! command -v butler >/dev/null; then
